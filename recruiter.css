@@ -1,5 +1,5 @@
 /* Recruiters: navy and gold, compact, square-edged dashboard. */
-body.recruiter { --bg: #f1f2f6; --card: #fff; --text: #0f1d40; --muted: #525d7a; --line: #d3d7e4; --accent: #14295c; --on-accent: #fff; --gold: #d4a52a; --soft: #fbf3dc; --good: #0f7456; --gap: #a24b00; --wait: #2456b8; font-size: 15px; }
+body.recruiter { --bg: #fff; --card: #f7f8fc; --text: #0f1d40; --muted: #525d7a; --line: #d3d7e4; --accent: #14295c; --on-accent: #fff; --gold: #d4a52a; --soft: #fbf3dc; --good: #0f7456; --gap: #a24b00; --wait: #2456b8; font-size: 15px; }
 .recruiter main { max-width: 1440px; padding-top: 0; }
 .topbar { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; justify-content: space-between; background: #0b1838; color: #fff; margin: 0 -16px 16px; padding: 14px 20px; border-bottom: 4px solid var(--gold); }
 .topbar h1 { font-size: 1.4rem; }
@@ -55,7 +55,7 @@ td input { width: 18px; height: 18px; accent-color: var(--accent); }
 .shortlisted { color: var(--good); }
 .waitlist { color: var(--wait); }
 .rejected { color: var(--gap); }
-.row-actions { display: flex; gap: 6px; }
+.row-actions { display: flex; flex-direction: column; gap: 4px; }
 .row-actions button { font-size: .82rem; padding: 3px 8px; border-width: 1px; }
 tr.detail td { background: var(--soft); white-space: normal; }
 tr.detail ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 10px; }
@@ -69,8 +69,4 @@ tr.detail ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(mi
 
 @media (max-width: 900px) {
   .dashboard { grid-template-columns: minmax(0, 1fr); }
-}
-@media (prefers-color-scheme: dark) {
-  body.recruiter { --bg: #080f24; --card: #111c3d; --text: #eef0f8; --muted: #aab3d0; --line: #2a3866; --accent: #f0c552; --on-accent: #0b1838; --gold: #f0c552; --soft: #1c2748; --good: #55d3a8; --gap: #ffb066; --wait: #8fb4ff; }
-  .topbar, .stats div { background: #050a1a; }
 }

@@ -22,7 +22,7 @@ Paste or upload a resume, paste a job description, and give the weeks and weekly
 - Sliders for weeks and hours re-plan instantly
 - Results are in four tabs; skills can be filtered and show the matching words highlighted
 - Interview practice shows one question at a time
-- Works on phones, with a keyboard, and in light or dark mode
+- Works on phones, with a keyboard, on a light background
 
 For organisations (`recruit.html`): add a job description and many resumes, mark each skill as Must have, Important, Bonus or Ignore, then set a minimum score and the number of places. The dashboard shows summary figures, a sortable and searchable candidate table with evidence and manual override, a skill grid, side-by-side comparison of up to three candidates, and CSV export. Students and recruiters have separate themes and layouts.
 
