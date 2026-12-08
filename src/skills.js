@@ -1,9 +1,11 @@
-// Skill catalogue. `aliases` match case-insensitively; `exact` match case-sensitively
+import { SECTOR_SKILLS } from './sectors.js';
+
+// Skill catalogue (computing and general skills; other sectors are in sectors.js). `aliases` match case-insensitively; `exact` match case-sensitively
 // (for words such as "Excel" or "React" that are also ordinary English).
 const skill = (id, name, hours, aliases, topics, questions, exact = []) =>
   ({ id, name, hours, aliases, topics, questions, exact });
 
-export const SKILLS = [
+const CORE_SKILLS = [
   skill('python', 'Python', 20, ['python'], 'data structures, functions, OOP, file handling',
     ['What is the difference between a list and a tuple?', 'How do generators save memory?']),
   skill('java', 'Java', 25, ['java'], 'OOP, collections, exceptions, multithreading',
@@ -65,3 +67,5 @@ export const SKILLS = [
   skill('teamwork', 'Teamwork', 4, ['teamwork', 'team player', 'collaboration', 'collaborated'], 'STAR stories about conflict and shared delivery',
     ['Describe a disagreement in a team and what you did.', 'What was your part in a group project?']),
 ];
+
+export const SKILLS = [...CORE_SKILLS, ...SECTOR_SKILLS];

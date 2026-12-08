@@ -15,7 +15,7 @@ function toTask(item) {
     hours: learning ? hours : Math.ceil(hours * 0.4),
     gain: item.weight * (LEVEL.applied - LEVEL[item.level]),
     action: learning
-      ? `Learn ${topics}. Then build a small project that uses it.`
+      ? `Learn ${topics}. Then use it in a project or practical task.`
       : `Revise ${topics}. Then show it in a project on your resume.`,
   };
 }

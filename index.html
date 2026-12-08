@@ -10,12 +10,16 @@
 </head>
 <body>
   <main>
+    <nav aria-label="Choose who you are">
+      <a href="index.html" aria-current="page">For students</a>
+      <a href="recruit.html">For recruiters</a>
+    </nav>
     <header>
       <div>
         <h1>PlacementReady</h1>
-        <p>See what your resume proves for a job, and what to study next. Your text never leaves this browser.</p>
+        <p>For any branch or field. See what your resume proves for a job, and what to study next. Your text never leaves this browser.</p>
       </div>
-      <button type="button" id="sample" class="ghost">Try sample data</button>
+      <label class="sample">Try a sample<select id="sample"><option value="">Choose a field</option></select></label>
     </header>
 
     <form id="form" novalidate>
@@ -34,6 +38,11 @@
           <div class="found"><p id="job-count">Required and preferred skills appear here.</p><ul id="job-chips" class="chips"></ul></div>
         </div>
       </div>
+
+      <label class="extra">Other skills this job asks for (optional)
+        <input type="text" id="extra" maxlength="300" placeholder="For example: soil testing, tailoring, GIS mapping">
+        <small>Add anything missing from the list under the job description. Separate with commas.</small>
+      </label>
 
       <div class="time">
         <label>Weeks until placement <output id="weeks-out" for="weeks">6</output>

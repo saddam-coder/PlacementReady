@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdn.jsdelivr.net; connect-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>PlacementReady - shortlist candidates</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main>
+    <nav aria-label="Choose who you are">
+      <a href="index.html">For students</a>
+      <a href="recruit.html" aria-current="page">For recruiters</a>
+    </nav>
+    <header>
+      <div>
+        <h1>Shortlist candidates</h1>
+        <p>Set what your role needs, add resumes, and get a ranked shortlist with reasons. Resumes stay in this browser.</p>
+      </div>
+      <button type="button" id="sample" class="ghost">Try a sample opening</button>
+    </header>
+
+    <form id="form" novalidate>
+      <div class="inputs">
+        <div class="panel">
+          <div class="panel-head"><label for="job">Job description</label></div>
+          <textarea id="job" rows="9" maxlength="30000" placeholder="Paste the job description here"></textarea>
+          <label class="extra">Other skills you need (optional)
+            <input type="text" id="extra" maxlength="300" placeholder="Separate with commas"></label>
+        </div>
+        <div class="panel" id="drop">
+          <div class="panel-head">
+            <label for="paste">Resumes</label>
+            <label class="file ghost">Upload files<input type="file" id="files" accept=".pdf,.txt,.md" multiple></label>
+          </div>
+          <textarea id="paste" rows="5" maxlength="30000" placeholder="Drop resume files on this box, or paste one resume here"></textarea>
+          <div class="actions">
+            <button type="button" id="add" class="ghost">Add pasted resume</button>
+            <button type="button" id="clear" class="ghost">Remove all</button>
+          </div>
+          <div class="found"><p id="pool-count" aria-live="polite">No resumes added yet.</p></div>
+        </div>
+      </div>
+
+      <fieldset id="rules" hidden>
+        <legend>How much does each skill matter?</legend>
+        <ul id="requirements" class="requirements"></ul>
+      </fieldset>
+
+      <div class="time">
+        <label>Minimum score <output id="min-out">40</output><input type="range" id="min" min="0" max="100" step="5" value="40"></label>
+        <label>Places on the shortlist <output id="seats-out">2</output><input type="range" id="seats" min="1" max="50" value="2"></label>
+        <button type="submit" class="primary">Shortlist candidates</button>
+      </div>
+      <div class="checks">
+        <label><input type="checkbox" id="used"> Must-have skills have to be shown in a project</label>
+        <label><input type="checkbox" id="blind" checked> Hide names while reviewing</label>
+      </div>
+      <p id="message" role="alert"></p>
+    </form>
+
+    <section id="results" hidden>
+      <h2 id="headline" tabindex="-1"></h2>
+      <p class="note">This ranks what resumes say, not what people can do. Read the evidence and decide yourself.</p>
+      <div class="filters" id="filters" role="group" aria-label="Filter candidates"></div>
+      <ol id="candidates" class="candidates"></ol>
+      <div class="actions"><button type="button" id="export" class="ghost">Download results (CSV)</button></div>
+    </section>
+    <p id="toast" role="status"></p>
+    <noscript>This app needs JavaScript.</noscript>
+  </main>
+  <script type="module" src="src/recruit.js"></script>
+</body>
+</html>

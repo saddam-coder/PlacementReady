@@ -1,7 +1,7 @@
-import { analyse, gatherEvidence, highlightSkill, parseJob } from './analyzer.js';
+import { analyse, customSkills, gatherEvidence, highlightSkill, parseJob } from './analyzer.js';
 import { SKILLS } from './skills.js';
 import { buildPlan, projectedScore, toMarkdown } from './planner.js';
-import { SAMPLE_RESUME, SAMPLE_JOB } from './sample.js';
+import { SAMPLES } from './sample.js';
 import { readFile } from './files.js';
 import { $, el, toast, setupTabs } from './dom.js';
 import { setQuestions } from './practice.js';
@@ -33,24 +33,26 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 /* ---------- inputs ---------- */
 
 function previewSkills() {
-  const evidence = gatherEvidence($('resume').value);
-  const resume = SKILLS.filter((s) => evidence.has(s.id));
+  const extra = customSkills($('extra').value);
+  const evidence = gatherEvidence($('resume').value, extra);
+  const known = new Map([...SKILLS, ...extra].map((s) => [s.id, s]));
+  const resume = [...evidence.keys()].map((id) => known.get(id));
   $('resume-chips').replaceChildren(...resume.map((s) => el('li', s.name)));
   $('resume-count').textContent = $('resume').value.trim()
     ? `${plural(resume.length, 'skill')} found in your resume` : 'Skills appear here as you type.';
 
-  const job = parseJob($('job').value);
+  const job = parseJob($('job').value, extra);
   $('job-chips').replaceChildren(...job.map((r) => {
     const chip = el('li', r.priority === 'required' ? r.skill.name : `${r.skill.name} (preferred)`);
     chip.className = r.priority;
     return chip;
   }));
-  $('job-count').textContent = $('job').value.trim()
+  $('job-count').textContent = $('job').value.trim() || job.length
     ? `${plural(job.length, 'skill')} asked for. Preferred ones are marked.` : 'Required and preferred skills appear here.';
 }
 
 let timer;
-for (const id of ['resume', 'job']) {
+for (const id of ['resume', 'job', 'extra']) {
   $(id).addEventListener('input', () => {
     clearTimeout(timer);
     timer = setTimeout(previewSkills, 200);
@@ -128,7 +130,7 @@ function skillRow(item) {
 
   const quote = el('p');
   quote.className = 'quote';
-  if (item.line) quote.append(...highlightSkill(item.line, item.skill.id).map(([text, hit]) => (hit ? el('mark', text) : text)));
+  if (item.line) quote.append(...highlightSkill(item.line, item.skill).map(([text, hit]) => (hit ? el('mark', text) : text)));
   else quote.textContent = `Not in your resume. Study ${item.skill.topics}.`;
 
   const tag = el('span', item.priority);
@@ -221,8 +223,8 @@ $('form').addEventListener('submit', (event) => {
     $('message').textContent = text;
   };
   if (!resume || !job) return fail('Add both your resume and a job description.');
-  const result = analyse(resume, job);
-  if (!result.items.length) return fail('No known skills found in the job description. Paste the section that lists the requirements.');
+  const result = analyse(resume, job, customSkills($('extra').value));
+  if (!result.items.length) return fail('No known skills found. Type the skills the job asks for in the "Other skills" box.');
 
   $('message').textContent = '';
   current = { result, plan: makePlan(result) };
@@ -238,9 +240,13 @@ $('form').addEventListener('submit', (event) => {
   $('results').scrollIntoView({ behavior: 'smooth' });
 });
 
-$('sample').addEventListener('click', () => {
-  $('resume').value = SAMPLE_RESUME;
-  $('job').value = SAMPLE_JOB;
+$('sample').append(...Object.keys(SAMPLES).map((name) => el('option', name)));
+$('sample').addEventListener('change', () => {
+  const sample = SAMPLES[$('sample').value];
+  if (!sample) return;
+  $('resume').value = sample.resume;
+  $('job').value = sample.job;
+  $('extra').value = '';
   previewSkills();
   $('form').requestSubmit();
 });
