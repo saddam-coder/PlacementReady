@@ -11,57 +11,97 @@
 <body>
   <main>
     <header>
-      <h1>PlacementReady</h1>
-      <p>Paste your resume and a job description. See what you can prove, what is missing, and what to study before the deadline. Your text never leaves this browser.</p>
+      <div>
+        <h1>PlacementReady</h1>
+        <p>See what your resume proves for a job, and what to study next. Your text never leaves this browser.</p>
+      </div>
+      <button type="button" id="sample" class="ghost">Try sample data</button>
     </header>
 
     <form id="form" novalidate>
-      <div class="columns">
-        <div>
-          <label for="resume">Your resume</label>
-          <input type="file" id="file" accept=".pdf,.txt,.md" aria-label="Upload resume as PDF or text file">
-          <textarea id="resume" rows="12" maxlength="30000" placeholder="Paste resume text, or upload a PDF"></textarea>
+      <div class="inputs">
+        <div class="panel" id="drop">
+          <div class="panel-head">
+            <label for="resume">Your resume</label>
+            <label class="file ghost">Upload PDF or text<input type="file" id="file" accept=".pdf,.txt,.md"></label>
+          </div>
+          <textarea id="resume" rows="11" maxlength="30000" placeholder="Paste your resume here, or drop a file onto this box"></textarea>
+          <div class="found"><p id="resume-count">Skills appear here as you type.</p><ul id="resume-chips" class="chips"></ul></div>
         </div>
-        <div>
-          <label for="job">Job description</label>
-          <textarea id="job" rows="15" maxlength="30000" placeholder="Paste the job description"></textarea>
+        <div class="panel">
+          <div class="panel-head"><label for="job">Job description</label></div>
+          <textarea id="job" rows="11" maxlength="30000" placeholder="Paste the job description here"></textarea>
+          <div class="found"><p id="job-count">Required and preferred skills appear here.</p><ul id="job-chips" class="chips"></ul></div>
         </div>
       </div>
-      <div class="controls">
-        <label>Weeks until placement <input type="number" id="weeks" min="1" max="26" value="6"></label>
-        <label>Study hours per week <input type="number" id="hours" min="1" max="60" value="12"></label>
-        <button type="submit">Analyse</button>
-        <button type="button" id="sample" class="secondary">Try sample data</button>
+
+      <div class="time">
+        <label>Weeks until placement <output id="weeks-out" for="weeks">6</output>
+          <input type="range" id="weeks" min="1" max="26" value="6"></label>
+        <label>Study hours a week <output id="hours-out" for="hours">12</output>
+          <input type="range" id="hours" min="1" max="60" value="12"></label>
+        <button type="submit" class="primary">Analyse my resume</button>
       </div>
       <p id="message" role="alert"></p>
     </form>
 
-    <section id="results" hidden aria-live="polite">
-      <h2 id="verdict" tabindex="-1"></h2>
-      <div class="scores">
-        <label>Readiness now <strong id="score"></strong><progress id="score-bar" max="100"></progress></label>
-        <label>After the items you tick <strong id="projected"></strong><progress id="projected-bar" max="100"></progress></label>
+    <section id="results" hidden>
+      <div class="summary">
+        <svg viewBox="0 0 120 120" role="img" id="ring">
+          <circle class="track" cx="60" cy="60" r="52" pathLength="100"/>
+          <circle class="after" id="ring-after" cx="60" cy="60" r="52" pathLength="100"/>
+          <circle class="now" id="ring-now" cx="60" cy="60" r="52" pathLength="100"/>
+          <text id="ring-text" x="60" y="68"></text>
+        </svg>
+        <div>
+          <h2 id="verdict" tabindex="-1"></h2>
+          <p id="counts"></p>
+          <p id="projected" aria-live="polite"></p>
+          <p id="next"></p>
+        </div>
       </div>
 
-      <h2>Skills the job asks for</h2>
-      <div class="scroll">
-        <table>
-          <thead><tr><th scope="col">Skill</th><th scope="col">Priority</th><th scope="col">Evidence</th><th scope="col">From your resume</th></tr></thead>
-          <tbody id="skills"></tbody>
-        </table>
+      <div role="tablist" aria-label="Results" class="tabs">
+        <button type="button" role="tab" id="tab-skills" aria-controls="panel-skills">Skills</button>
+        <button type="button" role="tab" id="tab-plan" aria-controls="panel-plan">Study plan</button>
+        <button type="button" role="tab" id="tab-practice" aria-controls="panel-practice">Interview practice</button>
+        <button type="button" role="tab" id="tab-fixes" aria-controls="panel-fixes">Resume fixes</button>
       </div>
 
-      <h2>Your study plan</h2>
-      <p id="plan-note"></p>
-      <ol id="plan"></ol>
-      <button type="button" id="download" class="secondary">Download plan</button>
+      <div role="tabpanel" id="panel-skills" aria-labelledby="tab-skills">
+        <div class="filters" id="filters" role="group" aria-label="Filter skills"></div>
+        <ul id="skills" class="skills"></ul>
+      </div>
 
-      <h2>Interview practice</h2>
-      <div id="questions"></div>
+      <div role="tabpanel" id="panel-plan" aria-labelledby="tab-plan">
+        <p id="plan-note"></p>
+        <label class="bar">Plan progress <span id="progress-text"></span><progress id="progress" max="100" value="0"></progress></label>
+        <ol id="plan" class="weeks"></ol>
+        <div class="actions">
+          <button type="button" id="download" class="ghost">Download plan</button>
+          <button type="button" id="copy" class="ghost">Copy plan</button>
+          <button type="button" id="reset" class="ghost">Clear ticks</button>
+        </div>
+      </div>
 
-      <h2>Resume fixes</h2>
-      <ul id="tips"></ul>
+      <div role="tabpanel" id="panel-practice" aria-labelledby="tab-practice">
+        <p id="practice-count"></p>
+        <div class="card" aria-live="polite">
+          <p id="practice-skill"></p>
+          <p id="practice-question"></p>
+        </div>
+        <div class="actions">
+          <button type="button" id="prev" class="ghost">Previous</button>
+          <button type="button" id="confident" class="ghost" aria-pressed="false">I can answer this</button>
+          <button type="button" id="forward" class="primary">Next question</button>
+        </div>
+      </div>
+
+      <div role="tabpanel" id="panel-fixes" aria-labelledby="tab-fixes">
+        <ul id="tips" class="tips"></ul>
+      </div>
     </section>
+    <p id="toast" role="status"></p>
     <noscript>This app needs JavaScript.</noscript>
   </main>
   <script type="module" src="src/app.js"></script>

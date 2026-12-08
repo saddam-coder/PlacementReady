@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { analyse, checkResume, findSkills, gatherEvidence, parseJob } from '../src/analyzer.js';
+import { analyse, checkResume, findSkills, highlightSkill, gatherEvidence, parseJob } from '../src/analyzer.js';
 import { buildPlan, projectedScore, toMarkdown } from '../src/planner.js';
 import { SAMPLE_RESUME, SAMPLE_JOB } from '../src/sample.js';
 
@@ -81,6 +81,12 @@ test('starts a large required skill instead of replacing it with optional ones',
 
 test('ignores skills that only appear inside links', () => {
   assert.equal(gatherEvidence('github.com/example').has('git'), false);
+});
+
+test('highlights only the matched skill and keeps the whole line', () => {
+  const parts = highlightSkill('Built a Java and JavaScript app', 'java');
+  assert.deepEqual(parts.filter(([, hit]) => hit).map(([t]) => t), ['Java']);
+  assert.equal(parts.map(([t]) => t).join(''), 'Built a Java and JavaScript app');
 });
 
 test('handles empty input', () => {

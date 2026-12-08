@@ -15,7 +15,14 @@ Paste or upload a resume, paste a job description, and give the weeks and weekly
 - a week-by-week study plan that fits the time budget
 - interview questions for the job's skills
 - concrete resume fixes
-- progress ticks, a projected score and a downloadable plan
+- progress ticks, a projected score, and a plan you can download or copy
+
+## Using the interface
+- Skills are detected live while you type or paste; resumes can be dragged onto the box
+- Sliders for weeks and hours re-plan instantly
+- Results are in four tabs; skills can be filtered and show the matching words highlighted
+- Interview practice shows one question at a time
+- Works on phones, with a keyboard, and in light or dark mode
 
 ## Approach and logic
 The decisions are rule based, so every result can be explained and tested. No AI model or API is used.
@@ -33,6 +40,8 @@ HTML, CSS and JavaScript modules with no framework or build step. PDF.js (pinned
 | `src/analyzer.js` | parsing, evidence, scoring, resume checks |
 | `src/planner.js` | study plan, projected score, export |
 | `src/app.js` | user interface |
+| `src/practice.js` | interview practice |
+| `src/dom.js` | DOM helpers and tabs |
 | `src/files.js` | resume file reading |
 
 ## Run and test

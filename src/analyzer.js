@@ -21,6 +21,21 @@ export function findSkills(line) {
   return MATCHERS.filter(({ patterns }) => patterns.some((p) => p.test(line))).map((m) => m.skill);
 }
 
+/** Splits a line into [text, isMatch] parts so the interface can highlight a skill. */
+export function highlightSkill(line, skillId) {
+  const { patterns } = MATCHERS.find((m) => m.skill.id === skillId);
+  const hit = new Array(line.length).fill(false);
+  for (const p of patterns) {
+    for (const m of line.matchAll(new RegExp(p.source, `${p.flags}g`))) hit.fill(true, m.index, m.index + m[0].length);
+  }
+  const parts = [];
+  [...line.split('')].forEach((char, i) => {
+    if (parts.length && parts.at(-1)[1] === hit[i]) parts.at(-1)[0] += char;
+    else parts.push([char, hit[i]]);
+  });
+  return parts;
+}
+
 const toLines = (text) => text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
 
 const PREFERRED = /\b(preferred|nice[- ]to[- ]have|good[- ]to[- ]have|bonus|is a plus|desirable|optional)\b/i;
