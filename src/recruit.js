@@ -1,18 +1,18 @@
-import { customSkills, highlightSkill, parseJob } from './analyzer.js';
-import { IMPORTANCE, candidateName, redact, screen, toCsv } from './screen.js';
+import { customSkills, parseJob } from './analyzer.js';
+import { IMPORTANCE, browse, candidateName, screen, summarise, toCsv } from './screen.js';
+import { STATUS, MAX_COMPARE, button, candidateTable, skillGrid, comparison } from './recruit-views.js';
 import { SAMPLE_OPENING, SAMPLE_RESUMES } from './recruit-sample.js';
 import { readFile } from './files.js';
 import { $, el, toast } from './dom.js';
 
 const MAX_RESUMES = 100;
-const STATUS = { shortlisted: 'Shortlisted', waitlist: 'Waitlist', rejected: 'Not shortlisted' };
-const LEVELS = { missing: 'missing', listed: 'listed only', applied: 'used in a project', proven: 'proven with results' };
-
 let pool = []; // resumes are kept in memory only
 let nextNumber = 1;
 let requirements = [];
 let results = null;
-let filter = 'all';
+const view = { name: 'table', status: 'all', query: '', key: 'rank', direction: 1 };
+const selected = new Set(); // candidates ticked for comparison
+const open = new Set(); // rows showing evidence
 const choices = new Map(); // importance picked by the recruiter, by skill id
 const overrides = new Map(); // manual status changes, by candidate number
 
@@ -72,9 +72,10 @@ function run() {
     minScore: Number($('min').value),
     seats: Number($('seats').value),
     mustBeUsed: $('used').checked,
-  }).map((c) => {
+  }).map((c, index) => {
+    const ranked = { ...c, rank: index + 1 };
     const manual = overrides.get(c.number);
-    return manual && manual !== c.status ? { ...c, status: manual, changed: true } : c;
+    return manual && manual !== c.status ? { ...ranked, status: manual, changed: true } : ranked;
   });
   render();
 }
@@ -83,57 +84,91 @@ function run() {
 function refresh() {
   if (!results) return;
   if (!pool.length || !requirements.some((r) => r.importance !== 'ignore')) {
-    results = null;
-    $('results').hidden = true;
+    hideResults();
     return;
   }
   run();
 }
 
-function evidenceList(candidate) {
-  return el('ul', '', ...candidate.items.map((i) => {
-    const row = el('li', '', el('b', `${i.skill.name}: ${LEVELS[i.level]}`));
-    if (i.line) {
-      const line = $('blind').checked ? redact(i.line, candidate.name) : i.line;
-      row.append(el('p', '', ...highlightSkill(line, i.skill).map(([text, hit]) => (hit ? el('mark', text) : text))));
-    }
-    return row;
+function hideResults() {
+  results = null;
+  $('results').hidden = true;
+  $('empty').hidden = false;
+}
+
+const context = () => ({
+  label,
+  selected,
+  open,
+  blind: $('blind').checked,
+  sort: view,
+  sortBy(key) {
+    view.direction = view.key === key ? -view.direction : (key === 'score' || key === 'found' ? -1 : 1);
+    view.key = key;
+    render();
+  },
+  pick(number, checked) {
+    selected[checked ? 'add' : 'delete'](number);
+    render();
+  },
+  toggleOpen(number) {
+    if (!open.delete(number)) open.add(number);
+    render();
+  },
+  move(c) {
+    overrides.set(c.number, c.status === 'shortlisted' ? 'rejected' : 'shortlisted');
+    run();
+  },
+});
+
+function showStats() {
+  const { total, shortlisted, average, gap } = summarise(results);
+  const box = (value, text) => {
+    const number = el('b', String(value));
+    if (String(value).length > 8) number.className = 'long';
+    return el('div', '', number, el('span', text));
+  };
+  $('stats').replaceChildren(
+    box(total, 'Resumes screened'),
+    box(shortlisted, 'Shortlisted'),
+    box(average, 'Average score'),
+    box(gap?.name ?? 'None', gap ? `Most often missing (${gap.count} of ${total})` : 'No skill is missing'));
+  $('headline').textContent = `${shortlisted} of ${total} candidates shortlisted`;
+}
+
+function toggles(id, options, current, choose) {
+  $(id).replaceChildren(...options.map(([key, text]) => {
+    const node = button(text, `${id}-${key}`, () => { choose(key); render(); }, '');
+    node.setAttribute('aria-pressed', String(key === current));
+    return node;
   }));
 }
 
-function card(candidate) {
-  const found = candidate.items.filter((i) => i.level !== 'missing').length;
-  const toggle = el('button', candidate.status === 'shortlisted' ? 'Remove from shortlist' : 'Add to shortlist');
-  toggle.type = 'button';
-  toggle.className = 'ghost';
-  toggle.addEventListener('click', () => {
-    overrides.set(candidate.number, candidate.status === 'shortlisted' ? 'rejected' : 'shortlisted');
-    run();
-  });
-  const notes = [`${found} of ${candidate.items.length} skills found`, ...candidate.reasons];
-  if (candidate.changed) notes.push('Changed by you');
-  const details = el('details', '', el('summary', 'See evidence'), evidenceList(candidate));
-  const item = el('li', '',
-    el('div', '', el('h3', label(candidate)), el('span', STATUS[candidate.status])),
-    el('strong', `${candidate.score}/100`),
-    el('p', `${notes.join('. ')}.`), details, toggle);
-  item.className = candidate.status;
-  return item;
+function viewContent() {
+  const ctx = context();
+  if (view.name === 'compare') {
+    const chosen = results.filter((c) => selected.has(c.number));
+    if (chosen.length >= 2) return comparison(chosen, ctx);
+    return el('p', `Tick 2 or ${MAX_COMPARE} candidates in the table, then open Compare.`);
+  }
+  const list = browse(results, view, label);
+  if (!list.length) return el('p', 'No candidates match this search or filter.');
+  return view.name === 'grid' ? skillGrid(list, ctx) : candidateTable(list, ctx);
 }
 
 function render() {
-  const count = (status) => results.filter((c) => c.status === status).length;
+  const focused = document.activeElement?.dataset.key;
   $('results').hidden = false;
-  $('headline').textContent = `${count('shortlisted')} of ${results.length} candidates shortlisted`;
-  $('filters').replaceChildren(...[['all', 'All'], ...Object.entries(STATUS)].map(([key, text]) => {
-    const button = el('button', `${text} (${key === 'all' ? results.length : count(key)})`);
-    button.type = 'button';
-    button.setAttribute('aria-pressed', String(key === filter));
-    button.addEventListener('click', () => { filter = key; render(); });
-    return button;
-  }));
-  const shown = results.filter((c) => filter === 'all' || c.status === filter);
-  $('candidates').replaceChildren(...(shown.length ? shown.map(card) : [el('li', 'No candidates in this group.')]));
+  $('empty').hidden = true;
+  showStats();
+  toggles('views', [['table', 'Table'], ['grid', 'Skill grid'], ['compare', `Compare (${selected.size})`]], view.name, (k) => { view.name = k; });
+  const count = (status) => results.filter((c) => c.status === status).length;
+  toggles('filters', [['all', `All (${results.length})`], ...Object.entries(STATUS).map(([k, text]) => [k, `${text} (${count(k)})`])], view.status, (k) => { view.status = k; });
+  // Search and status filters do not apply to a hand-picked comparison.
+  $('filters').hidden = view.name === 'compare';
+  $('search').hidden = view.name === 'compare';
+  $('view').replaceChildren(viewContent());
+  if (focused) document.querySelector(`[data-key="${focused}"]`)?.focus({ preventScroll: true });
 }
 
 $('form').addEventListener('submit', (event) => {
@@ -144,10 +179,11 @@ $('form').addEventListener('submit', (event) => {
   else if (!pool.length) problem = 'Add at least one resume.';
   $('message').textContent = problem;
   if (problem) return;
-  filter = 'all';
+  Object.assign(view, { name: 'table', status: 'all', query: '', key: 'rank', direction: 1 });
+  $('search').value = '';
   run();
   $('headline').focus({ preventScroll: true });
-  $('results').scrollIntoView({ behavior: 'smooth' });
+  if (window.innerWidth <= 900) $('results').scrollIntoView({ behavior: 'smooth' });
 });
 
 let timer;
@@ -189,8 +225,9 @@ function clearPool() {
   pool = [];
   nextNumber = 1;
   overrides.clear();
-  results = null;
-  $('results').hidden = true;
+  selected.clear();
+  open.clear();
+  hideResults();
   showPool();
 }
 $('clear').addEventListener('click', clearPool);
@@ -203,6 +240,11 @@ $('sample').addEventListener('click', () => {
   SAMPLE_RESUMES.forEach((text) => addResume(text));
   showPool();
   $('form').requestSubmit();
+});
+
+$('search').addEventListener('input', () => {
+  view.query = $('search').value;
+  render();
 });
 
 $('export').addEventListener('click', () => {

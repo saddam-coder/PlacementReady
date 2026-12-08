@@ -24,7 +24,7 @@ Paste or upload a resume, paste a job description, and give the weeks and weekly
 - Interview practice shows one question at a time
 - Works on phones, with a keyboard, and in light or dark mode
 
-For organisations (`recruit.html`): add a job description and many resumes, mark each skill as Must have, Important, Bonus or Ignore, then set a minimum score and the number of places. The result is a ranked shortlist with reasons and evidence, manual override and CSV export.
+For organisations (`recruit.html`): add a job description and many resumes, mark each skill as Must have, Important, Bonus or Ignore, then set a minimum score and the number of places. The dashboard shows summary figures, a sortable and searchable candidate table with evidence and manual override, a skill grid, side-by-side comparison of up to three candidates, and CSV export. Students and recruiters have separate themes and layouts.
 
 ## Approach and logic
 The decisions are rule based, so every result can be explained and tested. No AI model or API is used.
@@ -51,7 +51,9 @@ HTML, CSS and JavaScript modules with no framework or build step. PDF.js (pinned
 | `src/planner.js` | study plan, projected score, export |
 | `src/app.js` | user interface |
 | `src/screen.js` | shortlisting, redaction, CSV |
-| `src/recruit.js` | recruiter interface |
+| `src/recruit.js` | recruiter state and controls |
+| `src/recruit-views.js` | table, skill grid, comparison |
+| `student.css`, `recruiter.css` | the two themes |
 | `src/practice.js` | interview practice |
 | `src/dom.js` | DOM helpers and tabs |
 | `src/files.js` | resume file reading |

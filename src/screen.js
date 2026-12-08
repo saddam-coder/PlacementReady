@@ -56,6 +56,45 @@ export function screen(candidates, requirements, extra, options) {
   });
 }
 
+/** Headline numbers for the dashboard. */
+export function summarise(results) {
+  const missing = new Map();
+  for (const c of results) {
+    for (const i of c.items.filter((x) => x.level === 'missing')) missing.set(i.skill.name, (missing.get(i.skill.name) ?? 0) + 1);
+  }
+  const [gap] = [...missing].sort((a, b) => b[1] - a[1]);
+  return {
+    total: results.length,
+    shortlisted: results.filter((c) => c.status === 'shortlisted').length,
+    average: results.length ? Math.round(results.reduce((sum, c) => sum + c.score, 0) / results.length) : 0,
+    gap: gap ? { name: gap[0], count: gap[1] } : null,
+  };
+}
+
+export const foundSkills = (c) => c.items.filter((i) => i.level !== 'missing');
+
+const SORTERS = {
+  rank: (c) => c.rank,
+  name: (c, label) => label(c),
+  score: (c) => c.score,
+  found: (c) => foundSkills(c).length,
+  status: (c) => ['shortlisted', 'waitlist', 'rejected'].indexOf(c.status),
+};
+
+/** Filters by status and by candidate or skill name, then sorts. */
+export function browse(results, { status, query, key, direction }, label) {
+  const needle = query.trim().toLowerCase();
+  const value = (c) => SORTERS[key](c, label);
+  return results
+    .filter((c) => status === 'all' || c.status === status)
+    .filter((c) => !needle || [label(c), ...foundSkills(c).map((i) => i.skill.name)].some((t) => t.toLowerCase().includes(needle)))
+    .sort((a, b) => {
+      const [x, y] = [value(a), value(b)];
+      const order = typeof x === 'string' ? x.localeCompare(y, undefined, { numeric: true }) : x - y;
+      return order * direction || a.rank - b.rank;
+    });
+}
+
 // Quote every cell, and stop spreadsheets from running a cell as a formula.
 const cell = (value) => {
   const text = String(value);

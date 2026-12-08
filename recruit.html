@@ -4,30 +4,31 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdn.jsdelivr.net; connect-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>PlacementReady - shortlist candidates</title>
+  <title>PlacementReady - recruiter dashboard</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="recruiter.css">
 </head>
-<body>
+<body class="recruiter">
   <main>
-    <nav aria-label="Choose who you are">
-      <a href="index.html">For students</a>
-      <a href="recruit.html" aria-current="page">For recruiters</a>
-    </nav>
-    <header>
+    <header class="topbar">
       <div>
-        <h1>Shortlist candidates</h1>
-        <p>Set what your role needs, add resumes, and get a ranked shortlist with reasons. Resumes stay in this browser.</p>
+        <h1>Recruiter dashboard</h1>
+        <p>PlacementReady. Resumes stay in this browser.</p>
       </div>
       <button type="button" id="sample" class="ghost">Try a sample opening</button>
+      <nav aria-label="Choose who you are">
+        <a href="index.html">For students</a>
+        <a href="recruit.html" aria-current="page">For recruiters</a>
+      </nav>
     </header>
 
-    <form id="form" novalidate>
-      <div class="inputs">
+    <div class="dashboard">
+      <form id="form" class="side" novalidate>
         <div class="panel">
-          <div class="panel-head"><label for="job">Job description</label></div>
-          <textarea id="job" rows="9" maxlength="30000" placeholder="Paste the job description here"></textarea>
-          <label class="extra">Other skills you need (optional)
+          <label for="job">Job description</label>
+          <textarea id="job" rows="6" maxlength="30000" placeholder="Paste the job description here"></textarea>
+          <label class="extra">Other skills you need
             <input type="text" id="extra" maxlength="300" placeholder="Separate with commas"></label>
         </div>
         <div class="panel" id="drop">
@@ -35,39 +36,48 @@
             <label for="paste">Resumes</label>
             <label class="file ghost">Upload files<input type="file" id="files" accept=".pdf,.txt,.md" multiple></label>
           </div>
-          <textarea id="paste" rows="5" maxlength="30000" placeholder="Drop resume files on this box, or paste one resume here"></textarea>
+          <textarea id="paste" rows="3" maxlength="30000" placeholder="Drop files here, or paste one resume"></textarea>
           <div class="actions">
             <button type="button" id="add" class="ghost">Add pasted resume</button>
             <button type="button" id="clear" class="ghost">Remove all</button>
           </div>
           <div class="found"><p id="pool-count" aria-live="polite">No resumes added yet.</p></div>
         </div>
-      </div>
-
-      <fieldset id="rules" hidden>
-        <legend>How much does each skill matter?</legend>
-        <ul id="requirements" class="requirements"></ul>
-      </fieldset>
-
-      <div class="time">
-        <label>Minimum score <output id="min-out">40</output><input type="range" id="min" min="0" max="100" step="5" value="40"></label>
-        <label>Places on the shortlist <output id="seats-out">2</output><input type="range" id="seats" min="1" max="50" value="2"></label>
+        <fieldset id="rules" hidden>
+          <legend>How much does each skill matter?</legend>
+          <ul id="requirements" class="requirements"></ul>
+        </fieldset>
+        <div class="time">
+          <label>Minimum score <output id="min-out">40</output><input type="range" id="min" min="0" max="100" step="5" value="40"></label>
+          <label>Places on the shortlist <output id="seats-out">2</output><input type="range" id="seats" min="1" max="50" value="2"></label>
+        </div>
+        <div class="checks">
+          <label><input type="checkbox" id="used"> Must-haves need project proof</label>
+          <label><input type="checkbox" id="blind" checked> Hide names while reviewing</label>
+        </div>
+        <p id="message" role="alert"></p>
         <button type="submit" class="primary">Shortlist candidates</button>
-      </div>
-      <div class="checks">
-        <label><input type="checkbox" id="used"> Must-have skills have to be shown in a project</label>
-        <label><input type="checkbox" id="blind" checked> Hide names while reviewing</label>
-      </div>
-      <p id="message" role="alert"></p>
-    </form>
+      </form>
 
-    <section id="results" hidden>
-      <h2 id="headline" tabindex="-1"></h2>
-      <p class="note">This ranks what resumes say, not what people can do. Read the evidence and decide yourself.</p>
-      <div class="filters" id="filters" role="group" aria-label="Filter candidates"></div>
-      <ol id="candidates" class="candidates"></ol>
-      <div class="actions"><button type="button" id="export" class="ghost">Download results (CSV)</button></div>
-    </section>
+      <div>
+        <div class="empty" id="empty">
+          <h2>No shortlist yet</h2>
+          <p>Add a job description and resumes on the left, or try the sample opening.</p>
+        </div>
+        <section id="results" hidden>
+          <h2 id="headline" class="note" tabindex="-1"></h2>
+          <div class="stats" id="stats"></div>
+          <p class="note">This ranks what resumes say, not what people can do. Read the evidence and decide yourself.</p>
+          <div class="toolbar">
+            <div class="filters views" id="views" role="group" aria-label="Choose view"></div>
+            <input type="search" id="search" class="search" placeholder="Search name or skill" aria-label="Search by name or skill">
+          </div>
+          <div class="toolbar"><div class="filters" id="filters" role="group" aria-label="Filter by status"></div></div>
+          <div id="view"></div>
+          <div class="actions"><button type="button" id="export" class="ghost">Download results (CSV)</button></div>
+        </section>
+      </div>
+    </div>
     <p id="toast" role="status"></p>
     <noscript>This app needs JavaScript.</noscript>
   </main>

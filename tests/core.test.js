@@ -5,7 +5,7 @@ import { buildPlan, projectedScore, toMarkdown } from '../src/planner.js';
 import { SAMPLES } from '../src/sample.js';
 import { SKILLS } from '../src/skills.js';
 
-import { candidateName, redact, screen, toCsv } from '../src/screen.js';
+import { browse, candidateName, redact, screen, summarise, toCsv } from '../src/screen.js';
 import { SAMPLE_OPENING, SAMPLE_RESUMES } from '../src/recruit-sample.js';
 
 const { resume: SAMPLE_RESUME, job: SAMPLE_JOB } = SAMPLES.Software;
@@ -159,4 +159,19 @@ test('hides identity and blocks spreadsheet formulas', () => {
   assert.equal(redact('Asha built it, mail asha@example.com or 98765 43210', 'Asha Rao'), '[hidden] built it, mail [hidden] or [hidden]');
   const csv = toCsv(screen(pool, reqs, [], options), () => '=HYPERLINK("x")');
   assert.match(csv, /"'=HYPERLINK\(""x""\)"/);
+});
+
+test('summarises, searches and sorts the dashboard', () => {
+  const results = screen(pool, reqs, [], options).map((c, i) => ({ ...c, rank: i + 1 }));
+  const summary = summarise(results);
+  assert.equal(summary.total, 5);
+  assert.equal(summary.shortlisted, 2);
+  assert.equal(summary.gap.name, 'Docker');
+  assert.equal(summarise([]).gap, null);
+  const label = (c) => c.name;
+  const view = { status: 'all', query: '', key: 'name', direction: 1 };
+  assert.equal(browse(results, view, label)[0].name, 'Asha Rao');
+  assert.equal(browse(results, { ...view, direction: -1 }, label)[0].name, 'Vikram Shah');
+  assert.deepEqual(browse(results, { ...view, query: 'docker' }, label).map(label), ['John Mathew']);
+  assert.ok(browse(results, { ...view, status: 'rejected' }, label).every((c) => c.status === 'rejected'));
 });

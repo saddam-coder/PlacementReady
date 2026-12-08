@@ -1,0 +1,15 @@
+/* Students: sky blue and yellow, roomy and rounded, like a coach. */
+body.student { --bg: #eaf6ff; --card: #fff; --text: #0c2d48; --muted: #45637c; --line: #c2dff2; --accent: #0369a1; --on-accent: #fff; --sun: #ffd43b; --mark: #ffe566; }
+.student header { background: linear-gradient(120deg, #0369a1, #0ea5e9); color: #fff; border-radius: 28px; padding: 28px; border-bottom: 8px solid var(--sun); }
+.student header p { color: #fff; }
+.student header .sample { color: #fff; }
+.student header .sample select { background: var(--sun); border-color: var(--sun); color: #0c2d48; font-weight: 650; border-radius: 999px; }
+.student .panel, .student .summary { border-radius: 24px; }
+.student nav a[aria-current] { background: var(--sun); color: #0c2d48; border-radius: 999px; }
+.student nav a { border-radius: 999px; }
+.student .primary { box-shadow: 0 4px 0 var(--sun); }
+.student .tabs button[aria-selected=true] { border-bottom-color: var(--sun); }
+@media (prefers-color-scheme: dark) {
+  body.student { --bg: #06202f; --card: #0c2e43; --text: #e6f6ff; --muted: #a5c9de; --line: #1e4b66; --accent: #5ccbff; --on-accent: #06202f; --mark: #6d5a00; }
+  .student header { background: linear-gradient(120deg, #075985, #0b4a6f); }
+}
