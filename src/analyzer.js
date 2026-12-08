@@ -1,0 +1,126 @@
+import { SKILLS } from './skills.js';
+
+export const LEVEL = { missing: 0, listed: 0.5, applied: 0.8, proven: 1 };
+const WEIGHT = { required: 3, preferred: 1 };
+
+const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const bounded = (alias, flags) =>
+  new RegExp(`(?<![A-Za-z0-9+#])${escapeRegex(alias)}(?![A-Za-z0-9+#])`, flags);
+
+const MATCHERS = SKILLS.map((skill) => {
+  const patterns = [
+    ...skill.aliases.map((alias) => bounded(alias, 'i')),
+    ...skill.exact.map((alias) => bounded(alias, '')),
+  ];
+  // A lone "C" only counts when it is written as an item in a list.
+  if (skill.id === 'c') patterns.push(/(?<![A-Za-z0-9+#.&-])C(?=\s*(?:[,/|;)]|$)|\s+and\s)/);
+  return { skill, patterns };
+});
+
+export function findSkills(line) {
+  return MATCHERS.filter(({ patterns }) => patterns.some((p) => p.test(line))).map((m) => m.skill);
+}
+
+const toLines = (text) => text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+
+const PREFERRED = /\b(preferred|nice[- ]to[- ]have|good[- ]to[- ]have|bonus|is a plus|desirable|optional)\b/i;
+const REQUIRED_HEADING = /\b(required|requirements|must[- ]have|responsibilities|qualifications|skills)\b/i;
+const isHeading = (line) => line.length <= 60 && findSkills(line).length === 0 &&
+  (line.endsWith(':') || line.split(/\s+/).length <= 4);
+
+/** Returns the skills a job description asks for, each marked required or preferred. */
+export function parseJob(text) {
+  const found = new Map();
+  let section = 'required';
+  for (const line of toLines(text)) {
+    if (isHeading(line)) {
+      if (PREFERRED.test(line)) section = 'preferred';
+      else if (REQUIRED_HEADING.test(line)) section = 'required';
+      continue;
+    }
+    const priority = PREFERRED.test(line) ? 'preferred' : section;
+    for (const skill of findSkills(line)) {
+      const entry = found.get(skill.id) ?? { skill, priority, mentions: 0 };
+      entry.mentions += 1;
+      if (priority === 'required') entry.priority = 'required';
+      found.set(skill.id, entry);
+    }
+  }
+  return [...found.values()].map((e) => ({
+    ...e,
+    weight: WEIGHT[e.priority] + (e.mentions > 1 ? 1 : 0),
+  }));
+}
+
+const SECTION_NAMES = [
+  ['applied', /^(academic |personal |key )?(projects?|(work |professional )?experience|internships?)\b/i],
+  ['other', /^(technical )?(skills|education|certifications?|achievements|summary|objective|coursework|interests|hobbies|activities|profile)\b/i],
+];
+const METRIC = /\d+(\.\d+)?\s*(%|percent|x\b|\+?\s*(users|students|requests|records|rows|members|customers|downloads|ms\b|seconds|hours|tests))/i;
+
+/** Labels every resume line with whether it sits in a projects or experience section. */
+export function readResume(text) {
+  let applied = false;
+  return toLines(text).map((line) => {
+    const heading = line.length <= 40 && SECTION_NAMES.find(([, re]) => re.test(line));
+    if (heading) applied = heading[0] === 'applied';
+    return { text: line, applied };
+  });
+}
+
+const CONTACT = /\S+@\S+|\S+\.(com|io|in|org|dev)(\/\S*)?/gi;
+
+/** For each skill found: how strongly the resume proves it, and the line that shows it. */
+export function gatherEvidence(text) {
+  const evidence = new Map();
+  for (const line of readResume(text)) {
+    let level = 'listed';
+    if (line.applied) level = METRIC.test(line.text) ? 'proven' : 'applied';
+    // Links and email addresses (github.com/...) are not evidence of a skill.
+    for (const skill of findSkills(line.text.replace(CONTACT, ' '))) {
+      const best = evidence.get(skill.id);
+      if (!best || LEVEL[level] > LEVEL[best.level]) evidence.set(skill.id, { level, line: line.text });
+    }
+  }
+  return evidence;
+}
+
+export function checkResume(text) {
+  const lines = readResume(text);
+  const words = text.split(/\s+/).filter(Boolean).length;
+  const tips = [];
+  if (!/[\w.+-]+@[\w-]+\.[\w.]+/.test(text)) tips.push('Add an email address.');
+  if (!/(github\.com|linkedin\.com)/i.test(text)) tips.push('Add a GitHub or LinkedIn link.');
+  if (!lines.some((l) => l.applied)) tips.push('Add a "Projects" or "Experience" section with its own heading.');
+  else if (!lines.some((l) => l.applied && METRIC.test(l.text))) {
+    tips.push('Add measurable results to projects, for example "used by 120 students" or "cut load time by 40%".');
+  }
+  if (/\b(responsible for|worked on|helped with)\b/i.test(text)) {
+    tips.push('Replace "worked on" or "responsible for" with what you did: built, designed, tested, automated.');
+  }
+  if (words < 150) tips.push(`The resume is short (${words} words). Describe your projects in more detail.`);
+  if (words > 900) tips.push(`The resume is long (${words} words). Aim for one page.`);
+  return tips;
+}
+
+export function scoreOf(items) {
+  const total = items.reduce((sum, i) => sum + i.weight, 0);
+  if (!total) return 0;
+  return Math.round((items.reduce((sum, i) => sum + i.weight * LEVEL[i.level], 0) / total) * 100);
+}
+
+export function verdictFor(score, items) {
+  const missingRequired = items.some((i) => i.priority === 'required' && i.level === 'missing');
+  if (score >= 75 && !missingRequired) return 'Ready to apply';
+  if (score >= 50) return 'Almost there';
+  return 'Build your skills first';
+}
+
+export function analyse(resumeText, jobText) {
+  const evidence = gatherEvidence(resumeText);
+  const items = parseJob(jobText)
+    .map((req) => ({ ...req, level: 'missing', line: '', ...evidence.get(req.skill.id) }))
+    .sort((a, b) => b.weight - a.weight || LEVEL[a.level] - LEVEL[b.level]);
+  const score = scoreOf(items);
+  return { items, score, verdict: verdictFor(score, items), tips: checkResume(resumeText) };
+}

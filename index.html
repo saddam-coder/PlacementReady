@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdn.jsdelivr.net; connect-src 'self' https://cdn.jsdelivr.net; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>PlacementReady - resume to job gap coach</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>PlacementReady</h1>
+      <p>Paste your resume and a job description. See what you can prove, what is missing, and what to study before the deadline. Your text never leaves this browser.</p>
+    </header>
+
+    <form id="form" novalidate>
+      <div class="columns">
+        <div>
+          <label for="resume">Your resume</label>
+          <input type="file" id="file" accept=".pdf,.txt,.md" aria-label="Upload resume as PDF or text file">
+          <textarea id="resume" rows="12" maxlength="30000" placeholder="Paste resume text, or upload a PDF"></textarea>
+        </div>
+        <div>
+          <label for="job">Job description</label>
+          <textarea id="job" rows="15" maxlength="30000" placeholder="Paste the job description"></textarea>
+        </div>
+      </div>
+      <div class="controls">
+        <label>Weeks until placement <input type="number" id="weeks" min="1" max="26" value="6"></label>
+        <label>Study hours per week <input type="number" id="hours" min="1" max="60" value="12"></label>
+        <button type="submit">Analyse</button>
+        <button type="button" id="sample" class="secondary">Try sample data</button>
+      </div>
+      <p id="message" role="alert"></p>
+    </form>
+
+    <section id="results" hidden aria-live="polite">
+      <h2 id="verdict" tabindex="-1"></h2>
+      <div class="scores">
+        <label>Readiness now <strong id="score"></strong><progress id="score-bar" max="100"></progress></label>
+        <label>After the items you tick <strong id="projected"></strong><progress id="projected-bar" max="100"></progress></label>
+      </div>
+
+      <h2>Skills the job asks for</h2>
+      <div class="scroll">
+        <table>
+          <thead><tr><th scope="col">Skill</th><th scope="col">Priority</th><th scope="col">Evidence</th><th scope="col">From your resume</th></tr></thead>
+          <tbody id="skills"></tbody>
+        </table>
+      </div>
+
+      <h2>Your study plan</h2>
+      <p id="plan-note"></p>
+      <ol id="plan"></ol>
+      <button type="button" id="download" class="secondary">Download plan</button>
+
+      <h2>Interview practice</h2>
+      <div id="questions"></div>
+
+      <h2>Resume fixes</h2>
+      <ul id="tips"></ul>
+    </section>
+    <noscript>This app needs JavaScript.</noscript>
+  </main>
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
